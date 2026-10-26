@@ -391,7 +391,7 @@ await client.transactions.sign_anchor_call(AnchorCallRequest(
     program="YourProgramId...",
     method="initialize",
     args=[borsh_u64(1_000), borsh_string("hello")],
-    accounts=[SolanaAccount(pubkey="...", is_signer=True, is_writable=True)],
+    accounts=[SolanaAccount(address="...", is_signer=True, is_writable=True)],
 ))
 ```
 

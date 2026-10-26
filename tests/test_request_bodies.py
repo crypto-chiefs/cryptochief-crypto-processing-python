@@ -532,3 +532,29 @@ async def test_body_is_serialized_once_across_retries():
     assert [r.content for r in sent] == [b'{"z":1,"a":[null,{}]}'] * 2
     for req in sent:
         assert_signed(req)
+
+
+async def test_solana_accounts_are_sent_as_address():
+    from cryptochief import SolanaAccount, SolanaCallRequest
+
+    sent: list = []
+    client = _capturing_client(sent)
+    await client.transactions.sign_solana_call(SolanaCallRequest(
+        network="SOLANA_DEVNET", from_address="From", program="Prog",
+        instruction_data=b"\x01\x02",
+        accounts=[
+            SolanaAccount(address="A", is_signer=True, is_writable=True),
+            SolanaAccount(pubkey="P", is_signer=False, is_writable=False),
+        ],
+    ))
+    await client.aclose()
+    assert json.loads(sent[0].content)["calls"] == [{
+        "to": "Prog",
+        "data": "AQI=",
+        "accounts": [
+            {"address": "A", "is_signer": True, "is_writable": True},
+            {"address": "P", "is_signer": False, "is_writable": False},
+        ],
+    }]
+    with pytest.raises(TypeError):
+        SolanaAccount(is_signer=True, is_writable=True)

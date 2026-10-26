@@ -76,9 +76,18 @@ def _value_string(v: Union[str, int, None]) -> str:
 class SolanaAccount:
     """Solana account meta."""
 
-    pubkey: str
+    address: str = ""  # base58
     is_signer: bool
     is_writable: bool
+    #: Deprecated: use ``address``. Sent as ``address``.
+    pubkey: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if not self.address:
+            self.address = self.pubkey or ""
+        self.pubkey = None
+        if not self.address:
+            raise TypeError("SolanaAccount: address is required")
 
 
 @dataclass(kw_only=True)

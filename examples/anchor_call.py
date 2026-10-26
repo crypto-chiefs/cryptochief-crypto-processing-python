@@ -35,7 +35,7 @@ async def main() -> None:
                 # Borsh has no on-wire type tags - describe each arg explicitly.
                 args=[borsh_u64(1_000), borsh_string("hello")],
                 # Solana has no on-chain ABI; supply the account metas yourself.
-                accounts=[SolanaAccount(pubkey=from_address, is_signer=True, is_writable=True)],
+                accounts=[SolanaAccount(address=from_address, is_signer=True, is_writable=True)],
             )
         )
         print("signed Anchor call:", signed.uuid, signed.tx_hash)
