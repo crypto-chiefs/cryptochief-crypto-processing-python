@@ -148,6 +148,12 @@ class EstimateTransactionRequest:
     to_address: Optional[str] = None  # transfer-mode (native/token)
     value: Optional[str] = None  # transfer-mode value in BASE units (e.g. wei)
     contract: Optional[str] = None  # token contract for `token` type
+    #: ``True`` quotes sending the whole spendable balance of ``from_address``:
+    #: leave ``value`` unset, and the response's ``value`` is the amount to
+    #: sign. Bitcoin, Litecoin, Bitcoin Cash and Dogecoin, ``native`` only;
+    #: otherwise refused with ``FULL_ESTIMATE_UNSUPPORTED``, and ``value``
+    #: alongside with ``VALUE_NOT_ALLOWED_WITH_FULL``.
+    full: Optional[bool] = None
 
 
 @dataclass(kw_only=True)
@@ -168,6 +174,12 @@ class EstimateTransactionResponse:
     type: Optional[str] = None
     from_address: Optional[str] = None
     to_address: Optional[str] = None
+    #: Only with ``full``: the amount to sign, in base units - the spendable
+    #: balance minus ``estimated_fee``. Sign it with the same network and
+    #: addresses; ``required`` is then the spendable balance itself.
+    value: Optional[str] = None
+    #: Only with ``full``: ``value`` in the native coin, human-readable.
+    sendable: Optional[str] = None
     #: Expected fee with the from-wallet's current energy pool (staked /
     #: delegated / rented) applied. TRON only. Not a guarantee - the pool can
     #: be spent by other transactions before this one is broadcast.

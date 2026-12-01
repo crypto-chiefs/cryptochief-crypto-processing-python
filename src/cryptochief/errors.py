@@ -166,9 +166,21 @@ class ErrorCode(str, Enum):
     CONTRACT_CALLS_UNSUPPORTED_ON_NETWORK = "CONTRACT_CALLS_UNSUPPORTED_ON_NETWORK"
     #: Fee estimation does not support ``type="contract"`` (HTTP 400).
     CONTRACT_ESTIMATE_UNSUPPORTED = "CONTRACT_ESTIMATE_UNSUPPORTED"
+    #: Fee estimation with ``full=True`` on a network other than Bitcoin,
+    #: Litecoin, Bitcoin Cash or Dogecoin, or a type other than ``native``
+    #: (HTTP 400).
+    FULL_ESTIMATE_UNSUPPORTED = "FULL_ESTIMATE_UNSUPPORTED"
+    #: Fee estimation with both ``full=True`` and ``value`` - with ``full`` the
+    #: estimate returns the value (HTTP 400).
+    VALUE_NOT_ALLOWED_WITH_FULL = "VALUE_NOT_ALLOWED_WITH_FULL"
     #: Transaction estimate or sign of a token transfer: ``from_address`` holds
     #: less of the token than ``value`` (HTTP 400). Execute reports it as
-    #: ``PREFLIGHT_FAILED: insufficient_balance``.
+    #: ``PREFLIGHT_FAILED: insufficient_balance``. On Bitcoin, Litecoin,
+    #: Bitcoin Cash and Dogecoin the code carries amounts in base units; compare
+    #: with ``code.startswith(...)``: ``INSUFFICIENT_BALANCE: spendable <n>,
+    #: required <n> including fee <n>`` (``spendable - fee`` is the most the
+    #: wallet can send) or, with ``full``, ``INSUFFICIENT_BALANCE: spendable
+    #: <n>, fee <n>``.
     INSUFFICIENT_BALANCE = "INSUFFICIENT_BALANCE"
     #: EVM sign: the transaction reverted in simulation (HTTP 400). The
     #: contract's reason may follow (``SIMULATION_REVERTED: <reason>``); compare

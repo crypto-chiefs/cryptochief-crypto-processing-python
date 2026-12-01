@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Send the whole balance of a Bitcoin, Litecoin, Bitcoin Cash or Dogecoin wallet: `EstimateTransactionRequest(full=True)` quotes it without `value`, and `EstimateTransactionResponse.value` (base units, the amount to sign) and `sendable` (native coin) carry the result.
+- `ErrorCode.FULL_ESTIMATE_UNSUPPORTED`, `ErrorCode.VALUE_NOT_ALLOWED_WITH_FULL`; with `full`, `INSUFFICIENT_BALANCE` arrives as `INSUFFICIENT_BALANCE: spendable <n>, fee <n>`.
+
 ## [0.16.1] — 2026-10-26
 
 - Solana account metas in contract calls are sent as `address`, the field the API reads. `SolanaAccount(address=...)`; `pubkey=` is deprecated and sent as `address`.

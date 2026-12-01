@@ -264,6 +264,110 @@ async def test_estimate_contract_type_is_refused():
     assert ei.value.http_status == 400
 
 
+BTC = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
+BTC2 = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"
+
+FULL_BODY = {
+    "network": "BTC_MAINNET",
+    "chain_family": "BTC_UTXO",
+    "type": "native",
+    "from_address": BTC,
+    "to_address": BTC2,
+    "estimated_fee": "0.0000033",
+    "estimated_fee_fiat": "0.302181",
+    "required": "0.06644202",
+    "required_fiat": "6084.095771",
+    "value": "6643872",
+    "sendable": "0.06643872",
+}
+
+
+async def test_estimate_full_sends_no_value_and_decodes_sendable():
+    captured: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["body"] = request.content
+        return httpx.Response(200, json=FULL_BODY)
+
+    client = _client(handler)
+    est = await client.transactions.estimate(
+        EstimateTransactionRequest(
+            network=Chain.BTC_MAINNET,
+            from_address=BTC,
+            type=TxType.NATIVE.value,
+            to_address=BTC2,
+            full=True,
+        )
+    )
+    await client.aclose()
+
+    body = json.loads(captured["body"])
+    assert body == {
+        "network": "BTC_MAINNET",
+        "from_address": BTC,
+        "type": "native",
+        "to_address": BTC2,
+        "full": True,
+    }
+    assert "value" not in body
+    assert est.value == "6643872"  # base units: sign this
+    assert est.sendable == "0.06643872"
+    assert est.required == "0.06644202"  # the spendable balance
+
+
+async def test_estimate_without_full_sends_no_full_field():
+    captured: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["body"] = request.content
+        return httpx.Response(200, json=NATIVE_BODY)
+
+    client = _client(handler)
+    est = await client.transactions.estimate(
+        EstimateTransactionRequest(
+            network=Chain.BTC_MAINNET,
+            from_address=BTC,
+            type=TxType.NATIVE.value,
+            to_address=BTC2,
+            value="100000",
+        )
+    )
+    await client.aclose()
+
+    assert "full" not in json.loads(captured["body"])
+    assert est.value is None
+    assert est.sendable is None
+
+
+@pytest.mark.parametrize(
+    "msg, code",
+    [
+        ("FULL_ESTIMATE_UNSUPPORTED", ErrorCode.FULL_ESTIMATE_UNSUPPORTED),
+        ("VALUE_NOT_ALLOWED_WITH_FULL", ErrorCode.VALUE_NOT_ALLOWED_WITH_FULL),
+        ("INSUFFICIENT_BALANCE: spendable 400, fee 330", ErrorCode.INSUFFICIENT_BALANCE),
+    ],
+)
+async def test_estimate_full_refusals(msg: str, code: ErrorCode):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"ok": False, "error": "SERVICE_ERROR", "msg": msg})
+
+    client = _client(handler)
+    with pytest.raises(APIError) as ei:
+        await client.transactions.estimate(
+            EstimateTransactionRequest(
+                network=Chain.BTC_MAINNET,
+                from_address=BTC,
+                type=TxType.NATIVE.value,
+                to_address=BTC2,
+                full=True,
+            )
+        )
+    await client.aclose()
+
+    assert ei.value.code.startswith(code.value)
+    assert ei.value.http_status == 400
+
+
 def test_estimate_response_decodes_empty_body():
     """A ``null`` data payload still decodes - every response model has defaults."""
     est = EstimateTransactionResponse()
