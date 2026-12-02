@@ -178,10 +178,22 @@ class ErrorCode(str, Enum):
     #: ``PREFLIGHT_FAILED: insufficient_balance``. On Bitcoin, Litecoin,
     #: Bitcoin Cash and Dogecoin the code carries amounts in base units; compare
     #: with ``code.startswith(...)``: ``INSUFFICIENT_BALANCE: spendable <n>,
-    #: required <n> including fee <n>`` (``spendable - fee`` is the most the
-    #: wallet can send) or, with ``full``, ``INSUFFICIENT_BALANCE: spendable
-    #: <n>, fee <n>``.
+    #: required <n> including fee <n>`` (``value`` plus fee exceeds the
+    #: spendable balance) or, with ``full``, ``INSUFFICIENT_BALANCE: spendable
+    #: <n>, fee <n>`` (the spendable balance does not cover the fee and the
+    #: minimum output). An estimate with ``full=True`` (``value`` in its
+    #: response) gives the exact maximum the wallet can send.
     INSUFFICIENT_BALANCE = "INSUFFICIENT_BALANCE"
+    #: Transaction estimate or sign on Bitcoin, Litecoin, Bitcoin Cash and
+    #: Dogecoin (testnets included): ``value`` is below the network's minimum
+    #: output - 546 base units on Bitcoin, Litecoin and Bitcoin Cash, 100000 on
+    #: Dogecoin (HTTP 400); nothing is signed. Arrives as
+    #: ``VALUE_BELOW_DUST_LIMIT: value <n>, minimum <n>``; compare with
+    #: ``code.startswith(...)``. Also reported bare in ``error_reason`` of a
+    #: ``system_fail`` payout (and its webhook) or a ``failed`` withdrawal on
+    #: those networks; nothing was sent and the reserved funds are available
+    #: again.
+    VALUE_BELOW_DUST_LIMIT = "VALUE_BELOW_DUST_LIMIT"
     #: EVM sign: the transaction reverted in simulation (HTTP 400). The
     #: contract's reason may follow (``SIMULATION_REVERTED: <reason>``); compare
     #: with ``code.startswith(...)``.

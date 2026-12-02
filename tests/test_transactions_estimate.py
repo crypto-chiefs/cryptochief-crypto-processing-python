@@ -19,8 +19,10 @@ from cryptochief import (
     ErrorCode,
     EstimateTransactionRequest,
     EstimateTransactionResponse,
+    SignTransactionRequest,
     TxType,
     is_api_error,
+    is_retryable,
 )
 
 EVM = "0x4Afb000000000000000000000000000000000001"
@@ -366,6 +368,71 @@ async def test_estimate_full_refusals(msg: str, code: ErrorCode):
 
     assert ei.value.code.startswith(code.value)
     assert ei.value.http_status == 400
+
+
+async def test_estimate_value_below_dust_limit():
+    msg = "VALUE_BELOW_DUST_LIMIT: value 545, minimum 546"
+    captured: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["url"] = str(request.url)
+        captured["body"] = request.content
+        return httpx.Response(400, json={"ok": False, "error": "SERVICE_ERROR", "msg": msg})
+
+    client = _client(handler)
+    with pytest.raises(APIError) as ei:
+        await client.transactions.estimate(
+            EstimateTransactionRequest(
+                network=Chain.BTC_MAINNET,
+                from_address=BTC,
+                type=TxType.NATIVE.value,
+                to_address=BTC2,
+                value="545",
+            )
+        )
+    await client.aclose()
+
+    assert captured["url"].endswith("/v1/transaction/estimate")
+    assert json.loads(captured["body"])["value"] == "545"
+    assert ei.value.http_status == 400
+    assert ei.value.code == msg
+    assert ErrorCode.VALUE_BELOW_DUST_LIMIT.value == "VALUE_BELOW_DUST_LIMIT"
+    assert ei.value.code.startswith(ErrorCode.VALUE_BELOW_DUST_LIMIT.value)
+    assert not is_retryable(ei.value)
+
+
+DOGE = "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L"
+DOGE2 = "D8vFz4p1L37jdg47HXKtSPyVVx2N23v6M2"
+
+
+async def test_sign_value_below_dust_limit():
+    msg = "VALUE_BELOW_DUST_LIMIT: value 99999, minimum 100000"
+    captured: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["url"] = str(request.url)
+        captured["body"] = request.content
+        return httpx.Response(400, json={"ok": False, "error": "SERVICE_ERROR", "msg": msg})
+
+    client = _client(handler)
+    with pytest.raises(APIError) as ei:
+        await client.transactions.sign(
+            SignTransactionRequest(
+                network=Chain.DOGECOIN_MAINNET,
+                from_address=DOGE,
+                type=TxType.NATIVE.value,
+                to_address=DOGE2,
+                value="99999",
+            )
+        )
+    await client.aclose()
+
+    assert captured["url"].endswith("/v1/transaction/signature")
+    assert json.loads(captured["body"])["value"] == "99999"
+    assert ei.value.http_status == 400
+    assert ei.value.code == msg
+    assert ei.value.code.startswith(ErrorCode.VALUE_BELOW_DUST_LIMIT.value)
+    assert not is_retryable(ei.value)
 
 
 def test_estimate_response_decodes_empty_body():
