@@ -347,7 +347,10 @@ class TransactionsService(BaseService):
         refused by the API with ``CONTRACT_ESTIMATE_UNSUPPORTED``. TRON
         responses additionally carry a fee breakdown (``fee_expected``,
         ``fee_limit``, ``energy``, ``energy_fee``, ``bandwidth_fee``,
-        ``activation_fee``); on other networks those fields are absent.
+        ``activation_fee``); on other networks those fields are absent. With
+        ``full=True`` and no ``value``, it quotes sending the whole balance on
+        Bitcoin, Litecoin, Bitcoin Cash and Dogecoin, and the response's
+        ``value`` is the amount to sign.
         """
         return from_dict(
             EstimateTransactionResponse, await self._post("/v1/transaction/estimate", req)

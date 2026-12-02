@@ -366,7 +366,9 @@ async def test_estimate_full_refusals(msg: str, code: ErrorCode):
         )
     await client.aclose()
 
+    assert ei.value.code == msg
     assert ei.value.code.startswith(code.value)
+    assert ei.value.code.partition(":")[0] == code.value
     assert ei.value.http_status == 400
 
 

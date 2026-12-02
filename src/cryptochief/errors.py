@@ -192,7 +192,8 @@ class ErrorCode(str, Enum):
     #: ``code.startswith(...)``. Also reported bare in ``error_reason`` of a
     #: ``system_fail`` payout (and its webhook) or a ``failed`` withdrawal on
     #: those networks; nothing was sent and the reserved funds are available
-    #: again.
+    #: again. Create a new payout with a new ``order_id`` (or a new withdrawal)
+    #: with an amount at or above the minimum.
     VALUE_BELOW_DUST_LIMIT = "VALUE_BELOW_DUST_LIMIT"
     #: EVM sign: the transaction reverted in simulation (HTTP 400). The
     #: contract's reason may follow (``SIMULATION_REVERTED: <reason>``); compare
