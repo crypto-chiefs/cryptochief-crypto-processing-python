@@ -32,8 +32,7 @@ async def wait_for_terminal(
 ) -> T:
     """Poll ``fetch_one`` until ``is_terminal`` holds or ``timeout`` elapses.
 
-    Fetch errors for which :func:`~cryptochief.is_retryable` holds (HTTP 502,
-    503, 504, network errors) are retried on the next tick; other errors
+    Fetch errors for which :func:`~cryptochief.is_retryable` holds are retried on the next tick; other errors
     propagate immediately. On timeout a
     :class:`PollTimeoutError` carrying the last observed state is raised.
     """

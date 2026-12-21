@@ -93,11 +93,12 @@ async def test_batch_item_http_status(method, success_status, success_field):
         (408, False),
         (500, False),
         (502, True),
+        (429, True),
         (503, False),
         (504, False),
         (599, False),
     ],
 )
-def test_batch_item_retryable_only_for_http_502(http_status, expected, error):
+def test_batch_item_retryable_only_for_http_502_and_429(http_status, expected, error):
     item = BatchItemResult(status="error", error=error, http_status=http_status)
     assert is_batch_item_retryable(item) is expected

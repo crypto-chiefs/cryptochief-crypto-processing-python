@@ -24,8 +24,8 @@ error hierarchy.
 - **Contract calls without hand-encoded calldata** - Solidity ABI for EVM and
   TRON, Anchor + Borsh for Solana, Jetton / NFT / comment helpers for TON.
 - **Local RSA decryption** of generated wallet private keys.
-- Stable error codes via `APIError.code`, automatic retry of HTTP 502, 503, 504
-  and network errors.
+- Stable error codes via `APIError.code`, automatic retry of HTTP 502, 503, 504,
+  temporary 429 and network errors.
 - Arbitrary-precision amounts via native `int` - never `float`.
 - Webhook verification + typed events, framework-agnostic.
 - `await client.payouts.wait_for(uuid)` polling that resolves when a payout /
@@ -531,15 +531,19 @@ untouched `.raw` body); branch on `ErrorCode` rather than parsing messages.
 | `{"data":null,"error":{"name":"...","message":"...","details":{"code":"CODE"}}}` | `error.details.code`, else `error.name` |
 | anything else | `HTTP_<status>` |
 
-`.server_time` is set on `SIGNATURE_TIMESTAMP_OUT_OF_RANGE`. HTTP 502, 503, 504
-and network errors are retried automatically, up to `retries` times (3 by
-default); every other status, 500 included, is raised immediately, except for
-one repeat after `SIGNATURE_TIMESTAMP_OUT_OF_RANGE` with the clock offset taken
-from `server_time`. `is_retryable(err)` applies the same rule.
+`.server_time` is set on `SIGNATURE_TIMESTAMP_OUT_OF_RANGE`. `.original_status`
+is the real status of a failure the gateway answered with another one
+(`X-CC-Original-Status`); `None` when absent. HTTP 502, 503, 504, network errors
+and HTTP 429 with `original_status` 502, 503 or 504 or with the code
+`PAYOUT_FUNDS_BUSY` or a code starting with `FAILED_TO_` are retried
+automatically, up to `retries` times (3 by default); every other status, any
+other 429 and 500 included, is raised immediately, except for one repeat after
+`SIGNATURE_TIMESTAMP_OUT_OF_RANGE` with the clock offset taken from
+`server_time`. `is_retryable(err)` applies the same rule.
 
 Batch payout estimate and execute items carry an optional `http_status` for
 errors; it is `None` when absent. `is_batch_item_retryable(item)` returns `True`
-only for `http_status == 502`. Re-send batch execute items with the same `order_id`.
+only for `http_status` 502 or 429. Re-send batch execute items with the same `order_id`.
 
 ```python
 from cryptochief import APIError, ErrorCode

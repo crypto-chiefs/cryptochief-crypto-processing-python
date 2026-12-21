@@ -162,11 +162,11 @@ class BatchItemResult:
 
 
 def is_batch_item_retryable(item: BatchItemResult) -> bool:
-    """Whether a batch payout item can be retried: only HTTP 502.
+    """Whether a batch payout item can be retried: HTTP 502 or 429.
 
     For batch execute, re-send the item with the same ``order_id``.
     """
-    return item.http_status == 502
+    return item.http_status in (502, 429)
 
 
 @dataclass(kw_only=True)

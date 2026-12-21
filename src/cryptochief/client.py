@@ -38,7 +38,7 @@ from .sign import (
     hmac_v1_sign,
 )
 from .ton.rpc import TonRpc
-from .transport import backoff_delay, network_error, parse_api_error
+from .transport import backoff_delay, network_error, parse_api_error, parse_original_status
 
 #: SDK version, reported in the default ``User-Agent``.
 VERSION = __version__
@@ -47,6 +47,7 @@ VERSION = __version__
 DEFAULT_BASE_URL = "https://api-processing.crypto-chief.com"
 
 _MAX_RAW_IN_ERROR = 512
+HEADER_ORIGINAL_STATUS = "X-CC-Original-Status"
 
 # An HTTP method is a token (RFC 9110). Restricted to one here so that upper-casing
 # it in ASCII, as the string to sign does, is the method that goes on the wire.
@@ -141,7 +142,8 @@ class CryptoChiefClient:
         """Low-level signed request to an API path (e.g. ``/v1/payout/estimate``).
 
         Serializes the body to JSON, signs the sent bytes with HMAC v1, retries
-        HTTP 502, 503, 504 and network errors up to ``retries`` times, and
+        HTTP 502, 503, 504, network errors and the HTTP 429 answers
+        :func:`~cryptochief.is_retryable` accepts up to ``retries`` times, and
         returns the parsed JSON. Service methods are thin
         wrappers over this; reach for it directly only to hit an endpoint the SDK
         doesn't model yet, including one that takes another ``method`` - a signed
@@ -208,6 +210,9 @@ class CryptoChiefClient:
                     ) from err
 
             api_err = parse_api_error(status, text)
+            api_err.original_status = parse_original_status(
+                resp.headers.get(HEADER_ORIGINAL_STATUS)
+            )
             if is_retryable(api_err):
                 last_err = api_err
                 attempt += 1

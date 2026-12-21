@@ -41,6 +41,8 @@ class APIError(CryptoChiefError):
     sent one - and :attr:`raw` is the untouched response body.
     :attr:`server_time` is the server's Unix time in seconds when the response
     carries one (``SIGNATURE_TIMESTAMP_OUT_OF_RANGE``), else ``None``.
+    :attr:`original_status` is the real HTTP status of a failure the gateway
+    answered with another status (``X-CC-Original-Status``), else ``None``.
     """
 
     code: str
@@ -48,6 +50,7 @@ class APIError(CryptoChiefError):
     http_status: int
     raw: Optional[str]
     server_time: Optional[int]
+    original_status: Optional[int]
 
     def __init__(
         self,
@@ -57,6 +60,7 @@ class APIError(CryptoChiefError):
         message: Optional[str] = None,
         raw: Optional[str] = None,
         server_time: Optional[int] = None,
+        original_status: Optional[int] = None,
     ) -> None:
         # Normalize an ErrorCode member to its wire string ("NETWORK_ERROR"),
         # not its enum repr ("ErrorCode.NETWORK_ERROR").
@@ -65,6 +69,7 @@ class APIError(CryptoChiefError):
         self.http_status = http_status
         self.raw = raw
         self.server_time = server_time
+        self.original_status = original_status
         super().__init__(self._format(http_status, self.code, message))
 
     @staticmethod
@@ -200,6 +205,13 @@ class ErrorCode(str, Enum):
     #: with ``code.startswith(...)``.
     SIMULATION_REVERTED = "SIMULATION_REVERTED"
     NETWORK_ERROR = "NETWORK_ERROR"
+    #: Another request is using the funds of the wallet (HTTP 429). A temporary
+    #: failure: retried automatically.
+    PAYOUT_FUNDS_BUSY = "PAYOUT_FUNDS_BUSY"
+    #: The funds held by active payouts could not be checked (HTTP 429). A
+    #: temporary failure: retried automatically, like every code starting with
+    #: ``FAILED_TO_``.
+    FAILED_TO_FETCH_LOCKED_FUNDS = "FAILED_TO_FETCH_LOCKED_FUNDS"
 
 
 def is_api_error(err: object, code: Optional[str] = None) -> bool:
@@ -214,11 +226,19 @@ _RETRYABLE_STATUSES = frozenset({502, 503, 504})
 def is_retryable(err: object) -> bool:
     """Report whether the client retries an error automatically.
 
-    ``True`` for HTTP 502, 503 and 504 and for ``NETWORK_ERROR`` (no response
-    received); ``False`` for every other status, 500 included.
+    ``True`` for HTTP 502, 503 and 504, for ``NETWORK_ERROR`` (no response
+    received), and for HTTP 429 whose ``original_status`` is 502, 503 or 504 or
+    whose code is ``PAYOUT_FUNDS_BUSY`` or starts with ``FAILED_TO_``; ``False``
+    for every other status, any other 429 and 500 included.
     """
     if isinstance(err, APIError):
         if err.http_status == 0:
             return err.code == ErrorCode.NETWORK_ERROR
+        if err.http_status == 429:
+            return (
+                err.original_status in _RETRYABLE_STATUSES
+                or err.code == ErrorCode.PAYOUT_FUNDS_BUSY
+                or err.code.startswith("FAILED_TO_")
+            )
         return err.http_status in _RETRYABLE_STATUSES
     return False

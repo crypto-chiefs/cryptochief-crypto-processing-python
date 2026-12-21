@@ -90,6 +90,14 @@ def parse_api_error(status: int, body: str) -> APIError:
     )
 
 
+def parse_original_status(value: Optional[str]) -> Optional[int]:
+    """Read ``X-CC-Original-Status``: a three-digit HTTP status, else ``None``."""
+    text = (value or "").strip()
+    if len(text) == 3 and text.isascii() and text.isdigit() and 100 <= int(text) <= 599:
+        return int(text)
+    return None
+
+
 def backoff_delay(attempt: int, base_ms: float, max_ms: float) -> float:
     """Exponential backoff with full jitter, capped at ``max_ms``.
 
